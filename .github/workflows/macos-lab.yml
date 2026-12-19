@@ -55,6 +55,9 @@ jobs:
       GITHUB_TOKEN: ${{ github.token }}
       UNIXNU_UNIQUE_CHIP_ID: ${{ secrets.UNIXNU_UNIQUE_CHIP_ID }}
       UNIXNU_LAB_PASSWORD: ${{ secrets.UNIXNU_LAB_PASSWORD }}
+      # No local firmware dump yet: skip proprietary fingerprint/keymint TAs
+      # (official opt-out, scripts/fp/README.md). Fingerprint is optional payload.
+      UNIXNU_ALLOW_MISSING_FIRMWARE: '1'
     steps:
       - name: Resolve refs and build target
         id: refs
