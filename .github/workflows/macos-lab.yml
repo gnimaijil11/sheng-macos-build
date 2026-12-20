@@ -195,14 +195,27 @@ jobs:
           python3 - <<'PYTHON'
           import hashlib, os, subprocess
           from pathlib import Path
+          def head(p):
+              try:
+                  return subprocess.check_output(['git', '-C', p, 'rev-parse', 'HEAD']).strip()
+              except Exception:
+                  try:
+                      raw = Path(p, '.git', 'HEAD').read_bytes().strip()
+                      if raw.startswith(b'ref:'):
+                          ref = raw[5:].decode().strip()
+                          raw = Path(p, '.git').joinpath(*ref.split('/')).read_bytes().strip()
+                      return raw
+                  except Exception:
+                      return b'?'
           version = (
               subprocess.check_output(['xcodebuild', '-version'])
               + subprocess.check_output(['xcrun', '--sdk', 'iphoneos', '--show-sdk-version'])
               + os.environ['PAGE_SIZE'].encode()
-              + subprocess.check_output(['git', 'rev-parse', 'HEAD'])
-              + subprocess.check_output(['git', '-C', '../UniXNU', 'rev-parse', 'HEAD'])
-              + subprocess.check_output(['git', '-C', '../uefi-sheng', 'rev-parse', 'HEAD'])
-              + subprocess.check_output(['sh', '-c', 'cat scripts/*.py patches/*/* 2>/dev/null'])
+              + os.environ['GITHUB_SHA'].encode()
+              + head('UniXNU')
+              + head('uefi-sheng')
+              + head('NativeMetal')
+              + subprocess.check_output(['sh', '-c', 'cat device/scripts/*.py device/patches/*/* 2>/dev/null'])
           )
           key = f"sheng-macos27-kernel-v3-{os.environ['PAGE_SIZE']}-" + hashlib.sha256(version).hexdigest()[:16]
           with Path(os.environ['GITHUB_OUTPUT']).open('a') as output:
