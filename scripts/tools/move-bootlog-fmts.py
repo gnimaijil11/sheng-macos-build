@@ -85,7 +85,7 @@ for q, e, sym in sorted(edits, key=lambda x: -x[0]):
 anchor = re.search(r'static const char boot_log_dc_fmt_86\[\].*?;\n', text, re.S)
 if not anchor: raise SystemExit('anchor fmt_86 not found')
 decls = ''.join(
-    f'static const char {sym}[] __attribute__((section("__DATA_CONST,__const"))) = {raw};\n'
+    f'static const char {sym}[] __attribute__((section("__DATA_CONST,__const"), unused)) = {raw};\n'
     for raw, sym in used.items())
 text = text[:anchor.end()] + decls + text[anchor.end():]
 
