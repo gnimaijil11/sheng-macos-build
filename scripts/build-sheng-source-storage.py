@@ -191,11 +191,6 @@ OSDefineOperatorMethods(IOBlockStorageDevice)
                 '-I', str(ROOT / 'drivers/VirtioMmioBlock'), '-I', str(tree / '.cache/xnu-work/osfmk')]
     flags = ['-DNATIVE_UFS_SOURCE_API=1', '-DNATIVE_VERIFIED_BLOCK=1',
              '-DNATIVE_VERIFIED_BLOCK_MULTI_POLICY=1', '-DNATIVE_VERIFIED_POLICY_HANDOFF=1']
-    # The kernel compiles at -O2 on this profile and the record's flags are copied verbatim, so
-    # every object here inherits -O2 too. The 16K fileset layout's __TEXT hole left after the
-    # cshash-timebase revalidation patch is smaller than the archive, so ask for -Oz last (clang
-    # takes the final -O) for these boot-time units; hot I/O stays inside the kernel proper.
-    flags += ['-Oz']
     if os.environ.get('UNIXNU_XNU_TARGET') == 'macosx':
         # The kernel keeps the iOS target triple, so TargetConditionals gives TARGET_OS_OSX 0. The macOS
         # IOStorageFamily has the TARGET_OS_OSX members (doLockUnlockMedia, reportLockability,
