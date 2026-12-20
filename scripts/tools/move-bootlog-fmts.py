@@ -1,3 +1,6 @@
+import os
+TOP_MAX = 10**9
+MIN_LEN = int(os.environ.get('MOVE_MIN', '60'))
 #!/usr/bin/env python3
 """Move remaining inline snprintf format literals in BootLog.c to __DATA_CONST,__const
 (follows upstream fmt_86 pattern). Prints a summary; rewrites the file."""
@@ -48,7 +51,7 @@ while True:
         if re.fullmatch(r'(?:\s*"(?:[^"\\]|\\.)*"\s*)+', fmt):
             lits = re.findall(r'"(?:[^"\\]|\\.)*"', fmt)
             total = sum(len(l) for l in lits)
-            if total >= 14:
+            if total >= MIN_LEN and total <= TOP_MAX:
                 raw = ''.join(lits)
                 if raw not in used:
                     used[raw] = f'boot_log_dc_fmt_{87 + len(used)}'
