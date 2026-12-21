@@ -112,7 +112,8 @@ class ShengBattery : public IOPMPowerSource {
     IOTimerEventSource *acDebounceTimer = nullptr;
     bool acDebounceArmed = false;
     bool serialPublished = false, lastChargeFaulted = false, thermalBypassEnabled = true;
-    uint8_t lastSmartChgMode = 0, lastSmartChgPct = 0, thermalBypassActive = 0;
+    uint8_t lastSmartChgMode = 0, lastSmartChgPct = 0;
+    ShengBatteryThermalBypass thermalBypassState = {};
     ShengChargeAuth auth;
     bool chargeAuthEnabled = true;
     bool cableKnown = false, usbDisconnected = false;
@@ -158,7 +159,11 @@ class ShengBattery : public IOPMPowerSource {
         }
         const int connected = ((status >> 19) & 1) && !usbDisconnected;
         const int pd_sink = ((status >> 16) & 7) == 3 && !((status >> 20) & 1);
-        sheng_charge_auth_observe(&auth, connected, pd_sink ? 6 : 5, now);
+        /* Match SharkyWoA bm_auth_should_start_mipps(): accept either UCSI PD sink OR firmware RealType PD/DRP/PPS. */
+        const int real_type = ((bm.valid >> BmRealType) & 1u) ? bm.value[BmRealType] : 0;
+        const int xm_pd = ((bm.valid >> BmUsbOnline) & 1u) && bm.value[BmUsbOnline] != 0 &&
+                          real_type >= 6 && real_type <= 8;
+        sheng_charge_auth_observe(&auth, connected, (pd_sink || xm_pd) ? 6 : 5, now);
         return true;
     }
 
@@ -233,11 +238,13 @@ class ShengBattery : public IOPMPowerSource {
                 if (tsnap.gpu_mc != THERMAL_NONE && (maxSocMc == THERMAL_NONE || tsnap.gpu_mc > maxSocMc))
                     maxSocMc = tsnap.gpu_mc;
             }
-            limit = sheng_battery_thermal_bypass_update(
-                &thermalBypassActive, thermalBypassEnabled ? 1 : 0, userLimit,
-                (s.external_known && s.external) ? 1 : 0, s.present ? s.percent : -1, maxSocMc);
+            const int32_t battTempMc = s.temperature_valid ? (int32_t)s.temperature * 10 : THERMAL_NONE;
+            limit = sheng_battery_thermal_bypass_step(
+                &thermalBypassState, thermalBypassEnabled ? 1 : 0, userLimit,
+                (s.external_known && s.external) ? 1 : 0, s.present ? s.percent : -1,
+                maxSocMc, battTempMc, chargeNowMs());
         } else {
-            thermalBypassActive = 0u;
+            thermalBypassState = {};
         }
         sheng_battmgr_set_charge_limit(&bm, limit);
         const uint8_t activeMode = bm.charge_suspended_by_us ? (bm.smart_chg_mode ? bm.smart_chg_mode : 1u) : 0u;
