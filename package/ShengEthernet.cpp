@@ -638,6 +638,7 @@ bool ShengEthernet::start(IOService *provider)
     OSSafeReleaseNULL(media);
     if (!ok || !medium || !setSelectedMedium(medium)) return false;
     setProperty("IOBuiltin", true);
+    if (!isAwdl) setProperty("IOPrimaryInterface", true);
     setProperty("IOClassNameOverride", "IO80211Controller");
     if (!attachInterface(reinterpret_cast<IONetworkInterface **>(&interface), false)) return false;
     if (isAwdl) {
@@ -645,6 +646,16 @@ bool ShengEthernet::start(IOService *provider)
         interface->setProperty("IO80211VirtualInterfaceRole", "AirLink");
     } else {
         interface->setProperty("IO80211InterfaceRole", "Infrastructure");
+        interface->setProperty("IOPrimaryInterface", true);
+        // Absinthe (AppleAccount.framework NACInit) reads board-id, boot-uuid, IOPlatformSerialNumber,
+        // IOPlatformUUID and then /chosen/mac-address-wifi0; a NULL there fails every iCloud/AALogin request
+        // with AAAbsintheError -44006 (server HTTP 400) right after 2FA. Publish the en0 address — the same
+        // FNV-1a derivation from /chosen/unique-chip-id the radio uses — on the DT1 chosen node, as iBoot
+        // does on Apple Silicon. (OPD2515 PR #16 root cause 2.)
+        if (IORegistryEntry *chosen = IORegistryEntry::fromPath("/chosen", gIODTPlane)) {
+            chosen->setProperty("mac-address-wifi0", address, sizeof address);
+            OSSafeReleaseNULL(chosen);
+        }
     }
     // The daemons whose profiles allow the original Wi-Fi/P2P user clients and that open this one.
     interface->setProperty("NativeSandboxGrantProcess", "airportd,sharingd,wifivelocityd,wifip2pd,rapportd");
