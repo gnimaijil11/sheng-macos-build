@@ -15,7 +15,8 @@
 
 ["userdata"]
 "first_lba" = 3094592
-"last_lba" = 64007162
+# 12-25 resize: 722 GiB window (root 17.6 + Data 700 + log 1 + margin) inside the 971.4 GiB userdata partition
+"last_lba" = 192362559
 "lba_bytes" = 4096
 
 
