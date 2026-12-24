@@ -337,11 +337,12 @@ jobs:
             ${{ steps.refs.outputs.work_dir }}/package.manifest.json
 
       - name: userdata root
-        if: inputs.data_size_gib != ''
+        if: always() && inputs.data_size_gib != ''
         uses: actions/upload-artifact@v4
         with:
           name: userdata-root-${{ inputs.os }}-${{ steps.refs.outputs.effective_page }}
           retention-days: 3
-          if-no-files-found: error
+          if-no-files-found: ignore
           path: |
-            ${{ steps.refs.outputs.work_dir }}/userdata/userdata-root.json
+            ${{ steps.refs.outputs.work_dir }}/userdata/**
+            ${{ steps.refs.outputs.work_dir }}/**/userdata-root.json
