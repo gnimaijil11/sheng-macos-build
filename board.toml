@@ -421,3 +421,11 @@ ramdisk_max_bytes = 199229440
 ["os_overrides"."macos-27.3-26C5035r"."bootimg"]
 "template" = false
 "max_image_bytes" = 202375168
+
+# 12-24: per-device Apple ID identity (Dortania 12-char serial, verified "invalid"
+# on checkcoverage.apple.com = no real device owns it). ADT root strings are read
+# directly by IODTPlatformExpert (xnu iokit-platform-serial-string patch); the
+# FairPlayIdentity fallback only fills DT misses, so these win over chip-derived.
+["adt"."root"."string"]
+"serial-number" = "C02GDGZBHX87"
+"mlb-serial-number" = "C02137501J9JG36AD"
