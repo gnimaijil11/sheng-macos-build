@@ -19,6 +19,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 360
+    env:
+      USER_LLVM_BIN: /usr/lib/llvm-18/bin
     steps:
       - name: Checkout mccding
         uses: actions/checkout@v4
@@ -30,7 +32,8 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq git python3 python3-pip zstd mtools \
             device-tree-compiler build-essential cmake ninja-build meson \
-            gcc-aarch64-linux-gnu lld curl
+            gcc-aarch64-linux-gnu lld curl llvm-18 clang-18 libssl-dev \
+            liblzma-dev uuid-dev libxml2-dev
 
       - name: Init config
         run: |
