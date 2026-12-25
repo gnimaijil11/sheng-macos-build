@@ -1,0 +1,67 @@
+name: Build Custom Kernel
+on:
+  workflow_dispatch:
+    inputs:
+      serial_number:
+        description: 'Device Serial Number'
+        required: true
+        default: 'C02GDGZBHX87'
+      mlb_serial:
+        description: 'MLB Serial (17 chars)'
+        required: true
+        default: 'C02137501J9JG36AD'
+      unique_chip_id:
+        description: 'ECID'
+        required: true
+        default: '0x4D1BDD07'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout mccding
+        uses: actions/checkout@v4
+        with:
+          repository: mccding/UniXNU-xiaomipad6spro
+
+      - name: Install deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq git python3 python3-pip zstd mtools \
+            device-tree-compiler build-essential cmake ninja-build meson \
+            gcc-aarch64-linux-gnu lld-18 curl libssl-dev \
+            liblzma-dev uuid-dev libxml2-dev
+
+      - name: Create toolchain dir
+        run: mkdir -p "$HOME/unixnu-sheng-build/tools/cc-toolchain/bin"
+
+      - name: Init config
+        run: |
+          ./sheng-build config init \
+            --serial-number "${{ inputs.serial_number }}" \
+            --unique-chip-id "${{ inputs.unique_chip_id }}" \
+            --mlb-serial "${{ inputs.mlb_serial }}" \
+            --wifi-mac auto --ram-gb 16 --storage-mode single \
+            --macos-first-lba 3094592 --macos-last-lba 64007162 --data-gib 210
+          ./sheng-build config validate
+
+      - name: Fix pins.toml commit hash
+        run: |
+          sed -i 's/d830d23b0d19c9322d906c21afeca1d6c54aeffe/6a8a3639b16b2bae452034e3701b03d8d9a4b111/' pins.toml
+          echo "Patched pins.toml commit"
+
+      - name: Fetch sources
+        run: ./sheng-build fetch
+
+      - name: Setup toolchain
+        run: ./sheng-build setup-toolchain
+
+      - name: Build kernel
+        run: ./sheng-build build kernel -o out/
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kernel-macho-adt
+          path: out/
