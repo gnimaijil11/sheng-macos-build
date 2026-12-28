@@ -1,5 +1,8 @@
 name: seed-inject-tmp
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    branches: [official-lean-pwreset]
 permissions:
   actions: write
   contents: read
