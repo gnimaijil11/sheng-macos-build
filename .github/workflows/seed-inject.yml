@@ -1,0 +1,35 @@
+name: seed-inject-tmp
+on:
+  workflow_dispatch:
+  push:
+    branches: [v1.1.0-device]
+permissions:
+  actions: write
+  contents: read
+jobs:
+  inject:
+    runs-on: macos-26
+    steps:
+      - name: fetch device-generation seed from vault
+        run: |
+          set -euo pipefail
+          RT="$GITHUB_WORKSPACE/UniXNU/out/sheng/macos-27.3-26C5035r/sheng_macos/runtime"
+          mkdir -p "$RT"
+          curl -fsSL -H "Authorization: Bearer ${SEED_TOKEN}" \
+            -H "Accept: application/vnd.github.raw" \
+            "https://api.github.com/repos/gnimaijil11/sheng-seed-vault/contents/data.dbr" -o "$RT/data.dbr"
+          curl -fsSL -H "Authorization: Bearer ${SEED_TOKEN}" \
+            -H "Accept: application/vnd.github.raw" \
+            "https://api.github.com/repos/gnimaijil11/sheng-seed-vault/contents/inputs.json" -o "$RT/inputs.json"
+          ACT=$(shasum -a 256 "$RT/data.dbr" | cut -d' ' -f1)
+          echo "data.dbr sha256=$ACT size=$(wc -c < "$RT/data.dbr")"
+          [ "$ACT" = "315d53c6d3012e373a6c007ee041b635fc0f9ed253bafd280aca35d3ac055656" ] || { echo SHA-MISMATCH; exit 1; }
+          grep -q EEADD0A7 "$RT/inputs.json" && echo UUID-OK
+        env:
+          SEED_TOKEN: ${{ secrets.SEED_TOKEN }}
+      - uses: actions/cache/save@v4
+        with:
+          path: |
+            UniXNU/out/sheng/macos-27.3-26C5035r/sheng_macos/runtime/data.dbr
+            UniXNU/out/sheng/macos-27.3-26C5035r/sheng_macos/runtime/inputs.json
+          key: data-seed-v3-4e69ba866fa37ebf-macos-16k
